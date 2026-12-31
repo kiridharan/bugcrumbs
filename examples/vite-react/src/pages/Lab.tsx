@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { getBugcrumbs } from '@bugcrumbs/core'
+import { instance } from '../capture'
 import { api } from '../api'
 import { Link, navigate } from '../router'
 import { Badge, Button } from '../ui'
@@ -147,7 +147,7 @@ export function LabPage() {
           <h2 id="lab-steps">Steps</h2>
           <p className="muted small">Navigation and manual marks (FR-05). Query strings are redacted.</p>
           <div className="lab-actions">
-            <Button onClick={() => (getBugcrumbs().mark('Tester marked this moment'), report('Step marked'))}>Mark step</Button>
+            <Button onClick={() => (instance.mark('Tester marked this moment'), report('Step marked'))}>Mark step</Button>
             <Button onClick={() => navigate('/orders/1042?ref=email&session=abc123')}>Open magic link</Button>
           </div>
         </section>

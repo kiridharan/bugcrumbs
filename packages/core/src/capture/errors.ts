@@ -20,6 +20,10 @@ export function listenForErrors(api: BugcrumbsInstance): () => void {
   const onError = (event: Event) =>
     safely(() => {
       const target = event.target
+      if (api.privateQA) {
+        api.push({ kind: 'error', source: typeof Element !== 'undefined' && target instanceof Element ? 'resource' : 'uncaught', message: '' })
+        return
+      }
       // Resource errors don't bubble, so they only reach window in the capture phase.
       if (typeof Element !== 'undefined' && target instanceof Element) {
         const url = redactUrl(target.getAttribute('src') ?? target.getAttribute('href') ?? '', api.redactOptions.keys)
@@ -33,6 +37,7 @@ export function listenForErrors(api: BugcrumbsInstance): () => void {
 
   const onRejection = (event: Event) =>
     safely(() => {
+      if (api.privateQA) return api.push({ kind: 'error', source: 'unhandledrejection', message: '' })
       const { message, stack } = describeReason((event as Event & { reason?: unknown }).reason)
       api.push({ kind: 'error', source: 'unhandledrejection', message, stack })
     })

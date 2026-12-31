@@ -14,6 +14,7 @@ import type { PanelOptions } from './options'
 import { colors, font } from './styles'
 
 // The report panel (form, exporters, screenshot) loads only when a tester opens it.
+const PrivatePanel = lazy(() => import('./private-panel'))
 const Panel = lazy(() => import('./panel'))
 
 export interface BugcrumbsDevtoolsProps extends CaptureOptions, PanelOptions {
@@ -101,7 +102,11 @@ function Widget({ instance, options, panel }: { instance: BugcrumbsInstance; opt
           }}
         >
           <Suspense fallback={open ? <div style={notice}>Loading…</div> : null}>
-            <Panel id={PANEL_ID} open={open} instance={instance} entries={entries} onClose={close} {...panel} />
+            {instance.privateQA ? (
+              open && <PrivatePanel id={PANEL_ID} instance={instance} entries={entries} onClose={close} />
+            ) : (
+              <Panel id={PANEL_ID} open={open} instance={instance} entries={entries} onClose={close} {...panel} />
+            )}
           </Suspense>
         </PanelBoundary>
       )}

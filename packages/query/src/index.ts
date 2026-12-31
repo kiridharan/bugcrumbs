@@ -58,6 +58,10 @@ export function trackQueryClient(queryClient: QueryClient, options: TrackQueryCl
     safely(() => {
       if (event.type !== 'updated' || !isCapturing(instance)) return
       const { query, action } = event
+      if (instance.privateQA) {
+        if (action.type === 'error') instance.push({ kind: 'state', source: '', label: '', status: 'error' })
+        return
+      }
       if (!history && action.type !== 'error') return
       const key = snapshot(instance, query.queryKey)
       const info = cacheInfo(query.state)
@@ -87,6 +91,10 @@ export function trackQueryClient(queryClient: QueryClient, options: TrackQueryCl
     safely(() => {
       if (event.type !== 'updated' || !isCapturing(instance)) return
       const { mutation, action } = event
+      if (instance.privateQA) {
+        if (action.type === 'error') instance.push({ kind: 'state', source: '', label: '', status: 'error' })
+        return
+      }
       if (!history && action.type !== 'error') return
       // onMutate can dispatch a second pending action just to store its context.
       if (action.type === 'pending' && 'context' in action) return

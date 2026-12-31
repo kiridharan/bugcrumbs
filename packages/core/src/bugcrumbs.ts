@@ -1,3 +1,4 @@
+import { privateEnvironment, privateFailure } from './private-qa'
 import { collectEnvironment, type EnvironmentOptions } from './capture/environment'
 import { RingBuffer } from './ring-buffer'
 import { redact, type RedactOptions } from './redact'
@@ -13,6 +14,8 @@ export interface BugcrumbsPlugin {
 export interface BugcrumbsOptions extends EnvironmentOptions {
   /** Max entries kept in memory (FR-08). Default 1,000. */
   maxEntries?: number
+  /** Keep only failure categories and HTTP error codes. */
+  privateQA?: boolean
   redact?: RedactOptions
 }
 
@@ -32,6 +35,7 @@ export interface BugcrumbsInstance {
   subscribe(listener: () => void): () => void
   use(plugin: BugcrumbsPlugin): () => void
   destroy(): void
+  readonly privateQA?: boolean
   readonly redactOptions: RedactOptions
 }
 
@@ -41,7 +45,9 @@ export function createBugcrumbs(options: BugcrumbsOptions = {}): BugcrumbsInstan
   const teardowns = new Map<BugcrumbsPlugin, () => void>()
   const redactOptions = options.redact ?? {}
   let nextId = 1
-  let metadata = options.metadata
+  const privateQA = options.privateQA === true
+  const appVersion = privateQA ? undefined : options.appVersion
+  let metadata = privateQA ? undefined : options.metadata
   let snapshot: Entry[] | undefined
   let notifyScheduled = false
 
@@ -55,12 +61,15 @@ export function createBugcrumbs(options: BugcrumbsOptions = {}): BugcrumbsInstan
   }
 
   const instance: BugcrumbsInstance = {
+    privateQA,
     redactOptions,
     push(input) {
       safely(() => {
+        const value = privateQA ? privateFailure(input) : input
+        if (!value) return
         // A caller-supplied time must be a valid date, or every export would fail to format it.
-        const time = Number.isFinite(input.time) && Math.abs(input.time!) < 8.64e15 ? input.time! : Date.now()
-        const entry = redact({ ...input, id: nextId++, time }, redactOptions) as Entry
+        const time = privateQA ? 0 : Number.isFinite(input.time) && Math.abs(input.time!) < 8.64e15 ? input.time! : Date.now()
+        const entry = redact({ ...value, id: nextId++, time }, redactOptions) as Entry
         buffer.push(entry)
         snapshot = undefined
         notify()
@@ -70,9 +79,9 @@ export function createBugcrumbs(options: BugcrumbsOptions = {}): BugcrumbsInstan
       instance.push({ kind: 'step', action: 'mark', label })
     },
     getEntries: () => (snapshot ??= buffer.toArray()),
-    getEnvironment: () => collectEnvironment({ appVersion: options.appVersion, metadata }, redactOptions),
+    getEnvironment: () => privateQA ? privateEnvironment() : collectEnvironment({ appVersion, metadata }, redactOptions),
     setMetadata(next) {
-      metadata = { ...metadata, ...next }
+      if (!privateQA) metadata = { ...metadata, ...next }
     },
     clear(upToId) {
       if (upToId === undefined) buffer.clear()

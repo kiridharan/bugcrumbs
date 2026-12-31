@@ -39,11 +39,12 @@ function requestBody(request: Request | undefined, headers: Headers): unknown {
   return readCapped(request.clone().body)
 }
 
-function describeRequest(input: RequestInfo | URL, init: RequestInit | undefined, options: NetworkOptions): PendingRequest | undefined {
+function describeRequest(input: RequestInfo | URL, init: RequestInit | undefined, options: NetworkOptions, privateQA?: boolean): PendingRequest | undefined {
   const request = typeof Request !== 'undefined' && input instanceof Request ? input : undefined
   const url = resolveUrl(typeof input === 'string' ? input : input instanceof URL ? input.href : (request?.url ?? String(input)))
   // Checked before anything else, so blocked requests cost (almost) nothing.
   if (!shouldCapture(url, options)) return undefined
+  if (privateQA) return { method: '', url: '', body: undefined }
   const headers = new Headers(init?.headers ?? request?.headers)
   return {
     method: init?.method ?? request?.method ?? 'GET',
@@ -73,12 +74,16 @@ export function patchFetch(api: BugcrumbsInstance, options: NetworkOptions): () 
       if (isUntracked(args[1])) return original.apply(globalThis, args)
       const start = performance.now()
       const startTime = Date.now()
-      const pending = safely(() => describeRequest(args[0], args[1], options))
+      const pending = safely(() => describeRequest(args[0], args[1], options, api.privateQA))
       const result = original.apply(globalThis, args)
       // A mock or polyfill may not return a real promise; leave such calls alone.
       if (!pending || typeof (result as Partial<Promise<Response>> | undefined)?.then !== 'function') return result
 
       const record = async (status: number, response?: Response, error?: string) => {
+        if (api.privateQA) {
+          api.push({ kind: 'network', method: '', url: '', status, failed: !status || status >= 400, durationMs: 0 })
+          return
+        }
         const durationMs = performance.now() - start
         const [requestBody, responseBody] = await Promise.all([pending.body, response && readResponseBody(response)])
         api.push(

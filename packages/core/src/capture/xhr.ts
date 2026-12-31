@@ -31,6 +31,11 @@ export function patchXhr(api: BugcrumbsInstance, options: NetworkOptions): () =>
   const finish = (xhr: XMLHttpRequest, state: XhrState, error?: string) => {
     // open() again on an in-flight request starts a new one; drop the stale request's event.
     if (states.get(xhr) !== state) return
+    if (api.privateQA) {
+      const status = xhr.status
+      api.push({ kind: 'network', method: '', url: '', status, failed: !status || status >= 400, durationMs: 0 })
+      return
+    }
     const headers = parseRawHeaders(xhr.getAllResponseHeaders())
     const contentType = headers['content-type']
     api.push(
@@ -63,7 +68,7 @@ export function patchXhr(api: BugcrumbsInstance, options: NetworkOptions): () =>
           states.delete(this)
           return
         }
-        states.set(this, { method: String(args[0]), url, requestHeaders: {}, start: 0, startTime: 0 })
+        states.set(this, { method: api.privateQA ? '' : String(args[0]), url: api.privateQA ? '' : url, requestHeaders: {}, start: 0, startTime: 0 })
       })
       // Pass the exact argument list: open(m, u) and open(m, u, undefined) behave differently.
       return (original as (...a: unknown[]) => void).apply(this, args)
@@ -74,7 +79,7 @@ export function patchXhr(api: BugcrumbsInstance, options: NetworkOptions): () =>
     function (this: XMLHttpRequest, name: string, value: string) {
       safely(() => {
         const state = states.get(this)
-        if (state) state.requestHeaders[name.toLowerCase()] = value
+        if (state && !api.privateQA) state.requestHeaders[name.toLowerCase()] = value
       })
       return original.call(this, name, value)
     },
@@ -88,7 +93,7 @@ export function patchXhr(api: BugcrumbsInstance, options: NetworkOptions): () =>
         state.sent = true
         state.start = performance.now()
         state.startTime = Date.now()
-        state.body = args[0]
+        if (!api.privateQA) state.body = args[0]
         let error: string | undefined
         this.addEventListener('abort', () => (error = 'Aborted'), { once: true })
         this.addEventListener('timeout', () => (error = 'Timed out'), { once: true })

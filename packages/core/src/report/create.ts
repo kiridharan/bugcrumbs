@@ -10,6 +10,13 @@ export interface CreateReportInput {
 
 /** Snapshots the instance into a report (FR-13). Entries are already redacted at capture time. */
 export function createReport(instance: BugcrumbsInstance, input: CreateReportInput): Report {
+  if (instance.privateQA) {
+    return {
+      schemaVersion: REPORT_SCHEMA_VERSION, createdAt: new Date(0).toISOString(),
+      form: { title: 'Private QA', description: '' }, environment: instance.getEnvironment(),
+      entries: instance.getEntries().slice(),
+    }
+  }
   const keys = instance.redactOptions.keys
   const { extra, ...form } = input.form
   return {

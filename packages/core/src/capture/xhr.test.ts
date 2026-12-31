@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import { createBugcrumbs } from '../bugcrumbs'
 import { REDACTED } from '../redact'
 import { patchXhr } from './xhr'
@@ -43,7 +43,7 @@ afterEach(() => {
 describe('patchXhr (FR-01)', () => {
   it('records a failed request with redacted headers and bodies', () => {
     const bc = createBugcrumbs()
-    patchXhr(bc, {})
+    onTestFinished(patchXhr(bc, {}))
     const xhr = new XMLHttpRequest() as unknown as FakeXhr
 
     xhr.open('PATCH', '/api/user')
@@ -68,7 +68,7 @@ describe('patchXhr (FR-01)', () => {
 
   it('records aborts as network errors', () => {
     const bc = createBugcrumbs()
-    patchXhr(bc, {})
+    onTestFinished(patchXhr(bc, {}))
     const xhr = new XMLHttpRequest() as unknown as FakeXhr
     xhr.open('GET', '/slow', true)
     xhr.send()
@@ -92,11 +92,25 @@ describe('patchXhr (FR-01)', () => {
       throw new Error('sdk bug')
     })
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
-    patchXhr(bc, {})
+    onTestFinished(patchXhr(bc, {}))
     const xhr = new XMLHttpRequest() as unknown as FakeXhr
     xhr.open('GET', '/x')
     xhr.send()
     expect(() => xhr.respond(200, '{}')).not.toThrow()
     warn.mockRestore()
   })
+})
+
+it('private QA leaves XHR payloads with the application and skips response headers', () => {
+  const client = createBugcrumbs({ privateQA: true })
+  onTestFinished(patchXhr(client, {}))
+  const xhr = new XMLHttpRequest() as unknown as FakeXhr
+  const headers = vi.spyOn(xhr, 'getAllResponseHeaders')
+  xhr.open('POST', '/private-value')
+  xhr.setRequestHeader('x-user', 'private-value')
+  xhr.send('private-value')
+  xhr.respond(422, 'private-value')
+  expect(headers).not.toHaveBeenCalled()
+  expect(xhr.sentBody).toBe('private-value')
+  expect(client.getEntries()).toEqual([{ id: 1, time: 0, kind: 'network', url: '', method: '', status: 422, failed: true, durationMs: 0 }])
 })

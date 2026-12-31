@@ -67,7 +67,7 @@ export function startCapture(options: CaptureOptions = {}, instance: BugcrumbsIn
     start(options.network, () => patchXhr(instance, options))
     start(options.console, () => patchConsole(instance))
     start(options.errors, () => listenForErrors(instance))
-    start(options.steps, () => recordSteps(instance))
+    if (!instance.privateQA) start(options.steps, () => recordSteps(instance))
     session = { count: 0, stop: () => stops.forEach((stop) => safely(stop)) }
     running.set(instance, session)
   }
