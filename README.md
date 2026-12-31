@@ -174,3 +174,22 @@ MIT
 Save a working run and a failing run with **Save and start next**. Open **Compare reports**, choose both and download the differences as JSON. The same comparison is available as `compareReports(working, failing)` from `@bugcrumbs/core`.
 
 The comparison groups requests by method and origin/path, preserving repeated statuses in order. It also compares environment details, clicks, marks, errors and state transitions. It omits query strings from request URLs, inputs, bodies, headers and screenshots. Labels, paths and error messages can still contain personal data. Review before sharing. Matching summaries cannot prove two sessions were identical.
+
+### Reproduce a customer configuration
+
+Set synthetic account characteristics before filing a report. Replace them on every tenant switch and call `setReproductionContext(instance, null)` at logout. These reflect conditions at report creation.
+
+```ts
+import { getBugcrumbs, setReproductionContext, checkReproductionSetup, reproductionRecipe } from '@bugcrumbs/core'
+
+const instance = getBugcrumbs()
+setReproductionContext(instance, {
+  role: 'manager', plan: 'Pro', flags: { billing: false }, permissions: ['orders:read'],
+})
+// In a separate staging run, compare against a previously saved Bugcrumbs report.
+const settingsToCheck = checkReproductionSetup(reproductionRecipe(savedReport), instance)
+```
+
+Use **More formats → Download reproduction setup** to share a JSON checklist. Configure a staging fixture manually and check for missing settings before replaying its steps. This does not impersonate customers or change permissions. It checks required permissions only. Extra permissions can also affect behavior.
+
+Use short non-identifying configuration names (letters first, then letters, numbers, dots, underscores, colons or hyphens, 64 characters maximum). Only the first 50 accepted flags and 50 distinct sorted permissions are kept. Arbitrary metadata, network events, typed values and screenshots are excluded from the setup. Review build names, step labels, paths and expected results for private information before sharing.

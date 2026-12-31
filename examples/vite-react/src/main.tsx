@@ -1,7 +1,7 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { startCapture } from '@bugcrumbs/core'
+import { getBugcrumbs, setReproductionContext, startCapture } from '@bugcrumbs/core'
 import { trackQueryClient } from '@bugcrumbs/query'
 import { BugcrumbsDevtools, bugcrumbsRootOptions } from '@bugcrumbs/react'
 import { App } from './App'
@@ -10,6 +10,13 @@ import './styles.css'
 
 // Start before rendering so the very first requests are captured too.
 startCapture({ enabled: import.meta.env.VITE_BUGCRUMBS })
+
+setReproductionContext(getBugcrumbs(), {
+  role: 'shopper',
+  plan: 'demo',
+  permissions: ['orders:read'],
+  flags: { expressCheckout: false },
+})
 
 const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false, refetchOnWindowFocus: false } } })
 trackQueryClient(queryClient, { history: { watch: [['lab-checkout']] } })

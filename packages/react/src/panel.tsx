@@ -3,6 +3,7 @@ import {
   createReport,
   describeEntry,
   reportFileName,
+  reproductionRecipe,
   suggestTitle,
   toAIMarkdown,
   toHTML,
@@ -49,6 +50,12 @@ const COPY: Record<Extract<BuiltInAction, `copy-${string}`>, { label: string; re
 }
 const DOWNLOAD: Record<Extract<BuiltInAction, `download-${string}`>, { label: string; render: (report: Report) => string; extension: string; type: string }> = {
   'download-html': { label: 'Download HTML report', render: toHTML, extension: 'html', type: 'text/html' },
+  'download-reproduction': {
+    label: 'Download reproduction setup',
+    extension: 'repro.json',
+    type: 'application/json',
+    render: (report) => JSON.stringify(reproductionRecipe(report), null, 2),
+  },
   'download-json': { label: 'Download JSON', render: toJSON, extension: 'json', type: 'application/json' },
   'download-markdown': { label: 'Download Markdown', render: toMarkdown, extension: 'md', type: 'text/markdown' },
 }
@@ -228,7 +235,9 @@ export default function Panel({ id, open, instance, entries, onClose, actions, m
 
     const target = DOWNLOAD[action as keyof typeof DOWNLOAD]
     void runBusy(async () => {
-      const report = await withScreenshot(reportForm)
+      const report = action === 'download-reproduction'
+        ? createReport(instance, { form: reportForm })
+        : await withScreenshot(reportForm)
       const name = reportFileName(report, target.extension)
       download(name, target.render(report), target.type)
       return `Downloaded ${name}`

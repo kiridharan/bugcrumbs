@@ -1,3 +1,4 @@
+import { reproductionRecipe } from './reproduction'
 import type { Report } from '../types'
 
 export interface ReportDifference {
@@ -26,6 +27,11 @@ function facts(report: Report): Map<string, string> {
     ['Time zone', env.timezone],
   ])
   if (env.appVersion) values.set('Build', env.appVersion)
+  const { role, plan, flags, permissions } = reproductionRecipe(report).context
+  if (role) values.set('Role', role)
+  if (plan) values.set('Plan', plan)
+  if (permissions?.length) values.set('Permissions', permissions.join(', '))
+  for (const [name, enabled] of Object.entries(flags ?? {})) values.set('Flag · ' + name, enabled ? 'on' : 'off')
   const series = new Map<string, string[]>()
   function append(field: string, value: string) {
     const list = series.get(field) ?? []
