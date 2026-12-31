@@ -188,3 +188,34 @@ test('saved bugs survive a reload and export as one CSV; the screenshot copies a
   await page.getByRole('button', { name: 'Confirm delete all' }).click()
   await expect(page.getByText(/^Saved bugs/)).toBeHidden()
 })
+
+test('a 200 save leaves checkout unchanged until invalidation, without counting a failure', async ({ page }) => {
+  await page.goto('/lab')
+  await ready(page)
+  const lab = page.getByRole('region', { name: 'Stale checkout' })
+  const response = page.waitForResponse((r) => r.url().endsWith('/api/lab/checkout') && r.request().method() === 'PATCH')
+  await lab.getByRole('button', { name: 'Change delivery city' }).click()
+  const save = await response
+  expect(save.status()).toBe(200)
+  const { city } = await save.json()
+  const previous = city === 'London' ? 'Leeds' : 'London'
+  await expect(lab).toContainText('Server: ' + city + ' · Checkout: ' + previous)
+  await expect(page.getByRole('button', { name: 'Bugcrumbs, 0 failures' })).toBeVisible()
+  await openPanel(page)
+  await page.getByText('Show details', { exact: true }).click()
+  const history = page.getByRole('list', { name: 'App state history' })
+  await expect(history).toContainText('mutation ["lab-save-city"]: pending')
+  await expect(history).toContainText('mutation ["lab-save-city"]: success')
+  await expect(history.getByRole('listitem').filter({ hasText: 'lab-save-city' })).toHaveCount(2)
+  await expect(history.getByRole('listitem').filter({ hasText: 'lab-save-city' })).toHaveText([
+    /pending.*query \["lab-checkout"\] · writes 1 · idle/,
+    /success.*query \["lab-checkout"\] · writes 1 · idle/,
+  ])
+  await page.keyboard.press('Escape')
+  await lab.getByRole('button', { name: 'Refresh checkout' }).click()
+  await expect(lab).toContainText('Server: ' + city + ' · Checkout: ' + city)
+  await openPanel(page)
+  await expect(history).toContainText('query ["lab-checkout"]: invalidate')
+  await expect(history).toContainText('query ["lab-checkout"]: refetch')
+  await expect(history).toContainText('query ["lab-checkout"]: success · writes 2')
+})

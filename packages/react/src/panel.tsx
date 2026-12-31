@@ -59,6 +59,7 @@ const actionKey = (action: ReportAction, index: number) => (typeof action === 'o
 /** A compact summary of what was captured, with the details one click away. */
 function Captured({ entries }: { entries: Entry[] }) {
   const failures = entries.filter(isFailure)
+  const history = entries.filter((entry) => entry.kind === 'state' && entry.detail)
   const steps = entries.filter((entry) => entry.kind === 'step')
   return (
     <section aria-label="Captured so far">
@@ -79,6 +80,19 @@ function Captured({ entries }: { entries: Entry[] }) {
                   </li>
                 ))}
             </ul>
+          )}
+          {history.length > 0 && (
+            <>
+              <p style={{ margin: '6px 0 0', color: colors.muted }}>App state history · latest {Math.min(10, history.length)}</p>
+              <ol aria-label="App state history" style={{ margin: '2px 0 0', paddingLeft: 24, maxHeight: 160, overflow: 'auto' }}>
+                {history.slice(-10).map((entry) => (
+                  <li key={entry.id} style={{ overflowWrap: 'anywhere', marginBottom: 4 }}>
+                    <time style={{ color: colors.muted }}>{new Date(entry.time).toISOString().slice(11, 23)}</time>{' '}
+                    {describeEntry(entry)}
+                  </li>
+                ))}
+              </ol>
+            </>
           )}
           {steps.length > 0 && (
             <>

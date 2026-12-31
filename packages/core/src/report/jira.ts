@@ -1,5 +1,5 @@
 import type { Report } from '../types'
-import { describeEntry, stringify, summarize } from './create'
+import { describeEntry, stateHistory, stringify, summarize } from './create'
 
 /**
  * Jira wiki markup for free text. Captured text can come from the app's servers, so markup
@@ -51,6 +51,8 @@ export function toJiraMarkup(report: Report): string {
     add('Errors', ...summary.errors.map((error) => [`* ${line(describeEntry(error))}`, error.stack ? block(stringify(error.stack, 1500)) : ''].filter(Boolean).join('\n')))
   }
   if (summary.failedState.length) add('Failed app state', ...summary.failedState.map((state) => `* ${line(describeEntry(state))}`))
+  const history = stateHistory(report.entries)
+  if (history.length) add('App state history', block(history.join('\n')))
   if (summary.consoleProblems.length) add('Console warnings and errors', block(summary.consoleProblems.map((entry) => stringify(describeEntry(entry), 500)).join('\n')))
 
   const env = report.environment

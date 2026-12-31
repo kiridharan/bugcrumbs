@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useQuery } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { getBugcrumbs } from '@bugcrumbs/core'
 import { api } from '../api'
 import { Link, navigate } from '../router'
@@ -32,6 +32,36 @@ function xhrGet(url: string): Promise<number> {
 
 function Crash(): never {
   throw new Error('Lab: component crashed while rendering')
+}
+
+function StaleCheckout() {
+  const client = useQueryClient()
+  const queryKey = ['lab-checkout']
+  const checkout = useQuery({ queryKey, queryFn: () => api<{ city: string }>('/api/lab/checkout') })
+  const save = useMutation({
+    mutationKey: ['lab-save-city'],
+    mutationFn: () => api<{ city: string }>('/api/lab/checkout', { method: 'PATCH' }),
+    // Deliberate bug: the save succeeds but never updates or invalidates checkout.
+  })
+  const stale = save.data && checkout.data?.city !== save.data.city
+
+  return (
+    <section className="card" aria-labelledby="lab-checkout">
+      <h2 id="lab-checkout">Stale checkout</h2>
+      <p className="muted small">Change the city, then check the cache write count in Bugcrumbs → Show details.</p>
+      <div className="lab-actions">
+        <Button disabled={!checkout.data || !!stale || checkout.isFetching} loading={save.isPending} onClick={() => save.mutate()}>
+          Change delivery city
+        </Button>
+        <div className="lab-result" aria-live="polite">
+          Server: {save.data?.city ?? checkout.data?.city ?? '…'} · Checkout: {checkout.data?.city ?? '…'}
+        </div>
+        <Button disabled={!stale || checkout.isFetching} onClick={() => void client.invalidateQueries({ queryKey })}>
+          Refresh checkout
+        </Button>
+      </div>
+    </section>
+  )
 }
 
 export function LabPage() {
@@ -121,6 +151,7 @@ export function LabPage() {
             <Button onClick={() => navigate('/orders/1042?ref=email&session=abc123')}>Open magic link</Button>
           </div>
         </section>
+        <StaleCheckout />
       </div>
 
       <p className="lab-result" role="status" style={{ marginTop: 16 }}>

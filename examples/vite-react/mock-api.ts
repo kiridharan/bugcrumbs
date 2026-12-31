@@ -72,7 +72,13 @@ function series(days: number) {
   })
 }
 
+let checkoutCity = 'London'
 const ROUTES: [string, Handler][] = [
+  ['GET /api/lab/checkout', () => ok({ city: checkoutCity })],
+  ['PATCH /api/lab/checkout', () => {
+    checkoutCity = checkoutCity === 'London' ? 'Leeds' : 'London'
+    return ok({ city: checkoutCity })
+  }],
   ['GET /api/me', () => ok(me)],
   [
     'PATCH /api/me',
