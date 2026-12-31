@@ -1,3 +1,4 @@
+import { Regression } from './regression'
 import { ReportComparison } from './report-comparison'
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { reportFileName, toCSV, toHTML, type Report } from '@bugcrumbs/core'
@@ -115,6 +116,7 @@ export function SavedSection({ saved, announce }: { saved: SavedReports; announc
         {!saved.persistent && <p style={{ margin: '4px 0 0', fontSize: 12, color: colors.muted }}>This browser blocks storage, so saved bugs are lost on reload.</p>}
       </details>
       <ReportComparison items={items} />
+      <Regression items={items} />
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 8 }}>
         <button
           type="button"
