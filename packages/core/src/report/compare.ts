@@ -8,7 +8,7 @@ export interface ReportDifference {
 }
 
 /** Ignore query strings, fragments and URL credentials. Never include bodies or headers. */
-function route(url: string): string {
+export function route(url: string): string {
   try {
     const parsed = new URL(url, 'https://relative.invalid')
     return (parsed.origin === 'https://relative.invalid' ? '' : parsed.origin) + parsed.pathname

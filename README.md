@@ -193,3 +193,11 @@ const settingsToCheck = checkReproductionSetup(reproductionRecipe(savedReport), 
 Use **More formats → Download reproduction setup** to share a JSON checklist. Configure a staging fixture manually and check for missing settings before replaying its steps. This does not impersonate customers or change permissions. It checks required permissions only. Extra permissions can also affect behavior.
 
 Use short non-identifying configuration names (letters first, then letters, numbers, dots, underscores, colons or hyphens, 64 characters maximum). Only the first 50 accepted flags and 50 distinct sorted permissions are kept. Arbitrary metadata, network events, typed values and screenshots are excluded from the setup. Review build names, step labels, paths and expected results for private information before sharing.
+
+### Verify a fix
+
+Save the bug with an expected result. Repeat the same steps on the fixed build and save a second report. In **Saved bugs → Verify a fix**, choose both reports and record whether you saw the expected result. Download the verdict, reason, observation and capture times as JSON.
+
+Use `verifyRegression(original, retest, 'pass')` from `@bugcrumbs/core` after checking the outcome yourself. A later capture must match the page, role, plan, permissions, flags and ordered steps with at least one click or mark. Failed requests and state operations need a successful match at the same step. A recurring failure or a negative observation returns `still failing`. Missing evidence and new failures return `inconclusive`.
+
+This assisted check ignores input values, query strings, fragments and payloads. Repeated requests with the same method and path at a single step are grouped. Check those details and the target build yourself. A verified run only covers the observed scenario.
