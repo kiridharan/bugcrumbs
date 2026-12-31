@@ -5,6 +5,10 @@ updates:
     schedule:
       interval: weekly
     groups:
+      tanstack-query:
+        patterns:
+          - "@tanstack/react-query"
+          - "@tanstack/query-core"
       dev-dependencies:
         dependency-type: development
   - package-ecosystem: github-actions

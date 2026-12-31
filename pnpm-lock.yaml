@@ -76,8 +76,8 @@ importers:
         version: link:../core
     devDependencies:
       '@tanstack/query-core':
-        specifier: ^5.105.0
-        version: 5.105.0
+        specifier: ^5.108.10
+        version: 5.108.10
 
   packages/react:
     dependencies:
@@ -508,9 +508,6 @@ packages:
     engines: {node: ^22.19.0 || ^24.5.0 || >=26.0.0}
     peerDependencies:
       size-limit: 14.3.0
-
-  '@tanstack/query-core@5.105.0':
-    resolution: {integrity: sha512-7p56vRmT/z4UJ6sctGIdl5WRUQyUv53IUpUwEKi2g97zMbO7zh8ZsCLffGAvCPBR4xD72e3VXsDyLwXHhoNTMQ==}
 
   '@tanstack/query-core@5.108.10':
     resolution: {integrity: sha512-/zvNRtTcdAwooC1zwUYbKBGS+/hEb2cBDqYK7fNjVIa4MiNlURN6LL4Eagb3ZQexJoIGcgSq8j2rW4SyFMFGEg==}
@@ -1622,8 +1619,6 @@ snapshots:
     dependencies:
       rolldown: 1.2.15
       size-limit: 14.3.0
-
-  '@tanstack/query-core@5.105.0': {}
 
   '@tanstack/query-core@5.108.10': {}
 
