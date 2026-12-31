@@ -1,7 +1,7 @@
 import type { Report } from '@bugcrumbs/core'
 
 /** Built-in report actions. Copies work on the clipboard; downloads save a file. */
-export type BuiltInAction = 'copy-ai' | 'copy-markdown' | 'copy-jira' | 'download-html' | 'download-json' | 'download-markdown'
+export type BuiltInAction = 'copy-ai' | 'copy-markdown' | 'copy-jira' | 'download-html' | 'download-json' | 'download-reproduction' | 'download-markdown'
 
 export interface CustomActionContext {
   /** The screenshot as a PNG, when the tester took one. */
@@ -59,4 +59,4 @@ export interface PanelOptions {
 }
 
 export const DEFAULT_ACTIONS: BuiltInAction[] = ['copy-ai', 'download-html']
-export const DEFAULT_MORE_ACTIONS: BuiltInAction[] = ['copy-markdown', 'copy-jira', 'download-json', 'download-markdown']
+export const DEFAULT_MORE_ACTIONS: BuiltInAction[] = ['copy-markdown', 'copy-jira', 'download-json', 'download-markdown', 'download-reproduction']

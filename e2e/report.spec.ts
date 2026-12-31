@@ -242,3 +242,17 @@ test('compare two saved runs and download only the differences', async ({ page }
   const diff = JSON.parse(await readFile((await file.path())!, 'utf8'))
   expect(diff.differences).toContainEqual(expect.objectContaining({ field: expect.stringContaining('/api/inventory'), observed: '503' }))
 })
+
+test('export a reproduction setup with demo account settings and no network payloads', async ({ page }) => {
+  await page.goto('/checkout')
+  await ready(page)
+  await openPanel(page)
+  await fillForm(page)
+  await page.getByText('More formats', { exact: true }).click()
+  const [file] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Download reproduction setup' }).click()])
+  expect(file.suggestedFilename()).toMatch(/\.repro\.json$/)
+  const setup = JSON.parse(await readFile((await file.path())!, 'utf8'))
+  expect(setup.context).toMatchObject({ role: 'shopper', flags: { expressCheckout: false }, permissions: ['orders:read'] })
+  expect(setup).not.toHaveProperty('entries')
+  expect(JSON.stringify(setup)).not.toContain('demo-token')
+})
