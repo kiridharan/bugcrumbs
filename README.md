@@ -128,6 +128,63 @@ Know the limits:
 - **CSV cells that start with `=`, `+`, `-` or `@` get a leading `'`**, so Excel and Sheets don't run captured text as a formula.
 - **"Copy for AI" marks captured content as untrusted.** The report goes inside a `<bug_report>` block marked as untrusted data, so AI tools are told not to follow instructions inside it. Still review what you paste into tools that can run commands.
 
+### Private QA sessions
+
+When the only information allowed in a ticket is a failure count by category, use a separate instance from the start of the session. Pass that same instance to every integration, including any React root hooks or error boundaries. Keep the usual QA build gate.
+
+```tsx
+import { createBugcrumbs, startCapture } from '@bugcrumbs/core'
+import { BugcrumbsDevtools } from '@bugcrumbs/react'
+import { trackQueryClient } from '@bugcrumbs/query'
+
+const instance = createBugcrumbs({ privateQA: true, maxEntries: 100 })
+const enabled = import.meta.env.VITE_BUGCRUMBS
+const stop = startCapture({ enabled }, instance)
+const unsubscribe = trackQueryClient(queryClient, { instance })
+
+// Mount in the QA app. Call unsubscribe(), stop() and instance.destroy() on teardown.
+const widget = <BugcrumbsDevtools instance={instance} enabled={enabled} />
+```
+
+Select severity and frequency. Review the exact JSON, check the review box, then download locally. A change in the preview requires a new review. **Clear session** empties the in-memory buffer. The demo supports `/lab?privateQA=1` when capture is enabled.
+
+- The buffer keeps only the most recent failures up to its configured limit. The summary counts HTTP error codes, network errors, console errors, runtime error sources and failed state operations. One incident may trigger multiple categories.
+- The private widget skips saved reports, form text, screenshots, clipboard and custom actions. It does not open IndexedDB. The SDK ignores metadata and omits typed steps, URLs, bodies, headers, log arguments, state data, timestamps and device details from the summary. Use `privateQASummary(instance.getEntries())` for the same counts in code.
+- This policy applies to this instance only. Other recorders, host code and previously saved reports remain independent. Use a fresh QA session without a normal recorder running. A download stays on disk until removed. Apply your own access, retention and sharing controls.
+
+### Compare two runs
+
+Save a working run and a failing run with **Save and start next**. Open **Compare reports**, choose both and download the differences as JSON. The same comparison is available as `compareReports(working, failing)` from `@bugcrumbs/core`.
+
+The comparison groups requests by method and origin/path, preserving repeated statuses in order. It also compares environment details, clicks, marks, errors and state transitions. It omits query strings from request URLs, inputs, bodies, headers and screenshots. Labels, paths and error messages can still contain personal data. Review before sharing. Matching summaries cannot prove two sessions were identical.
+
+### Reproduce a customer configuration
+
+Set synthetic account characteristics before filing a report. Replace them on every tenant switch and call `setReproductionContext(instance, null)` at logout. These reflect conditions at report creation.
+
+```ts
+import { getBugcrumbs, setReproductionContext, checkReproductionSetup, reproductionRecipe } from '@bugcrumbs/core'
+
+const instance = getBugcrumbs()
+setReproductionContext(instance, {
+  role: 'manager', plan: 'Pro', flags: { billing: false }, permissions: ['orders:read'],
+})
+// In a separate staging run, compare against a previously saved Bugcrumbs report.
+const settingsToCheck = checkReproductionSetup(reproductionRecipe(savedReport), instance)
+```
+
+Use **More formats → Download reproduction setup** to share a JSON checklist. Configure a staging fixture manually and check for missing settings before replaying its steps. This does not impersonate customers or change permissions. It checks required permissions only. Extra permissions can also affect behavior.
+
+Use short non-identifying configuration names (letters first, then letters, numbers, dots, underscores, colons or hyphens, 64 characters maximum). Only the first 50 accepted flags and 50 distinct sorted permissions are kept. Arbitrary metadata, network events, typed values and screenshots are excluded from the setup. Review build names, step labels, paths and expected results for private information before sharing.
+
+### Verify a fix
+
+Save the bug with an expected result. Repeat the same steps on the fixed build and save a second report. In **Saved bugs → Verify a fix**, choose both reports and record whether you saw the expected result. Download the verdict, reason, observation and capture times as JSON.
+
+Use `verifyRegression(original, retest, 'pass')` from `@bugcrumbs/core` after checking the outcome yourself. A later capture must match the page, role, plan, permissions, flags and ordered steps with at least one click or mark. Failed requests and state operations need a successful match at the same step. A recurring failure or a negative observation returns `still failing`. Missing evidence and new failures return `inconclusive`.
+
+This assisted check ignores input values, query strings, fragments and payloads. Repeated requests with the same method and path at a single step are grouped. Check those details and the target build yourself. A verified run only covers the observed scenario.
+
 ### Requirements
 
 - **React 18 or 19.** Works in the latest two versions of Chrome, Edge, Firefox and Safari.
@@ -168,36 +225,3 @@ Issues and pull requests are welcome. See [CONTRIBUTING.md](./CONTRIBUTING.md) f
 ## License
 
 MIT
-
-### Compare two runs
-
-Save a working run and a failing run with **Save and start next**. Open **Compare reports**, choose both and download the differences as JSON. The same comparison is available as `compareReports(working, failing)` from `@bugcrumbs/core`.
-
-The comparison groups requests by method and origin/path, preserving repeated statuses in order. It also compares environment details, clicks, marks, errors and state transitions. It omits query strings from request URLs, inputs, bodies, headers and screenshots. Labels, paths and error messages can still contain personal data. Review before sharing. Matching summaries cannot prove two sessions were identical.
-
-### Reproduce a customer configuration
-
-Set synthetic account characteristics before filing a report. Replace them on every tenant switch and call `setReproductionContext(instance, null)` at logout. These reflect conditions at report creation.
-
-```ts
-import { getBugcrumbs, setReproductionContext, checkReproductionSetup, reproductionRecipe } from '@bugcrumbs/core'
-
-const instance = getBugcrumbs()
-setReproductionContext(instance, {
-  role: 'manager', plan: 'Pro', flags: { billing: false }, permissions: ['orders:read'],
-})
-// In a separate staging run, compare against a previously saved Bugcrumbs report.
-const settingsToCheck = checkReproductionSetup(reproductionRecipe(savedReport), instance)
-```
-
-Use **More formats → Download reproduction setup** to share a JSON checklist. Configure a staging fixture manually and check for missing settings before replaying its steps. This does not impersonate customers or change permissions. It checks required permissions only. Extra permissions can also affect behavior.
-
-Use short non-identifying configuration names (letters first, then letters, numbers, dots, underscores, colons or hyphens, 64 characters maximum). Only the first 50 accepted flags and 50 distinct sorted permissions are kept. Arbitrary metadata, network events, typed values and screenshots are excluded from the setup. Review build names, step labels, paths and expected results for private information before sharing.
-
-### Verify a fix
-
-Save the bug with an expected result. Repeat the same steps on the fixed build and save a second report. In **Saved bugs → Verify a fix**, choose both reports and record whether you saw the expected result. Download the verdict, reason, observation and capture times as JSON.
-
-Use `verifyRegression(original, retest, 'pass')` from `@bugcrumbs/core` after checking the outcome yourself. A later capture must match the page, role, plan, permissions, flags and ordered steps with at least one click or mark. Failed requests and state operations need a successful match at the same step. A recurring failure or a negative observation returns `still failing`. Missing evidence and new failures return `inconclusive`.
-
-This assisted check ignores input values, query strings, fragments and payloads. Repeated requests with the same method and path at a single step are grouped. Check those details and the target build yourself. A verified run only covers the observed scenario.

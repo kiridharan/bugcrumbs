@@ -25,6 +25,10 @@ export function patchConsole(api: BugcrumbsInstance): () => void {
   const restores = LEVELS.map((level) =>
     patchMethod(console, level, (original) =>
       function (this: Console, ...args: unknown[]) {
+        if (api.privateQA) {
+          if (level === 'error') safely(() => api.push({ kind: 'console', level, args: [] }))
+          return original.apply(this, args)
+        }
         if (!capturing) {
           capturing = true
           safely(() =>

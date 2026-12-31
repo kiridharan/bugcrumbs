@@ -40,6 +40,12 @@ function retry(instance: BugcrumbsInstance, attempt: number) {
 
 function pushReactError(instance: BugcrumbsInstance, error: unknown, componentStack?: string | null) {
   safely(() => {
+    if (instance.privateQA) {
+      const failure = { kind: 'error', source: 'react', message: '' } as const
+      if (isCapturing(instance)) instance.push(failure)
+      else holdUntilCapturing(instance, failure)
+      return
+    }
     const err = error instanceof Error ? error : new Error(String(error))
     const entry: EntryInput = {
       kind: 'error',
