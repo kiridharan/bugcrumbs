@@ -48,6 +48,8 @@ export interface StateEntry extends BaseEntry {
   kind: 'state'
   /** Adapter that produced the entry, e.g. "tanstack-query". */
   source: string
+  /** Compact state history summary for reports. Omit for failure-only adapters. */
+  detail?: string
   label: string
   status: string
   error?: string

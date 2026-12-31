@@ -12,7 +12,7 @@ import './styles.css'
 startCapture({ enabled: import.meta.env.VITE_BUGCRUMBS })
 
 const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false, refetchOnWindowFocus: false } } })
-trackQueryClient(queryClient)
+trackQueryClient(queryClient, { history: { watch: [['lab-checkout']] } })
 
 createRoot(document.getElementById('root')!, bugcrumbsRootOptions()).render(
   <StrictMode>

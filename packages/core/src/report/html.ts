@@ -138,6 +138,7 @@ ${section('Failed requests', summary.failedRequests)}
 ${section('Errors', summary.errors)}
 ${section('Failed app state', summary.failedState)}
 ${section('Console warnings and errors', summary.consoleProblems)}
+${section('App state history', report.entries.filter((entry) => entry.kind === 'state' && entry.detail).slice(-30), false)}
 ${section('Full timeline', report.entries, false)}
 <section><h2>Environment</h2>${headersTable(envRows)}</section>
 <footer class="meta" style="margin-top:32px">Bugcrumbs report · schema v${escapeHtml(report.schemaVersion)} · ${report.entries.length} captured entries · sensitive values shown as [redacted]</footer>

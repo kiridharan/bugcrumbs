@@ -18,7 +18,7 @@ import { BugcrumbsDevtools, bugcrumbsRootOptions } from '@bugcrumbs/react'
 
 // Optional: start before rendering so the very first requests are captured too.
 startCapture({ enabled: import.meta.env.VITE_BUGCRUMBS })
-trackQueryClient(queryClient)
+trackQueryClient(queryClient) // Failures only. Pass { history: true } to include successful transitions.
 
 createRoot(el, bugcrumbsRootOptions()).render(
   <>
@@ -54,6 +54,23 @@ A floating **Bugcrumbs** button with a count of failures. It opens a compact pan
 ```
 
 Pass the same options to `startCapture()`; whichever call starts capture first decides them.
+
+### Debug a successful save that leaves stale data on screen
+
+Replace the quick start's tracking call with one that watches the queries you expect a save to update.
+
+```ts
+const stop = trackQueryClient(queryClient, {
+  history: { watch: [['checkout'], ['profile']] },
+})
+// Call stop() when you dispose of this client.
+```
+
+Open **Show details → App state history**. Compare the write counts at the start and end of the same mutation. A profile write with an unchanged checkout count is a reason to inspect checkout invalidation. Look for a later refetch before concluding the UI stayed stale.
+
+Try **QA lab → Stale checkout → Change delivery city** in the example. The server accepts the change while checkout still shows the previous city. **Refresh checkout** invalidates the query and fetches the new city. You can file a report even when the failure counter is zero.
+
+History includes redacted keys and cache metadata. Keep secrets out of keys and review exports before sharing. See the [query adapter guide](./packages/query/README.md) for capture scope and limits.
 
 ### Panel options
 

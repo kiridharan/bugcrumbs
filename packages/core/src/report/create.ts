@@ -72,8 +72,17 @@ export function describeEntry(entry: Entry): string {
     case 'step':
       return entry.label
     case 'state':
-      return `${entry.source} ${entry.label}: ${entry.status}${entry.error ? ` — ${entry.error}` : ''}`
+      return `${entry.source} ${entry.label}: ${entry.status}${entry.detail ? ' · ' + entry.detail : ''}${entry.error ? ` — ${entry.error}` : ''}`
   }
+}
+
+/** Keep text exports compact. JSON and the HTML timeline retain the entire captured buffer. */
+export function stateHistory(entries: Entry[]): string[] {
+  const events = entries.filter((entry) => entry.kind === 'state' && entry.detail)
+  if (!events.length) return []
+  const recent = events.slice(-30).map((entry) => `[${formatTime(entry.time)}] ${describeEntry(entry).slice(0, 1000)}`)
+  if (events.length > 30) recent.unshift(`Showing the latest 30 of ${events.length} state events.`)
+  return recent
 }
 
 /** One line naming the most recent problem, e.g. to suggest a report title. */
