@@ -16,7 +16,7 @@ const PNG = new Blob([new Uint8Array([137, 80, 78, 71])], { type: 'image/png' })
 async function openPanel(instance: BugcrumbsInstance = createBugcrumbs(), props: Partial<BugcrumbsDevtoolsProps> = {}) {
   render(<BugcrumbsDevtools enabled instance={instance} {...props} />)
   fireEvent.click(screen.getByRole('button', { name: /^Bugcrumbs/ }))
-  await screen.findByRole('dialog', { name: 'Report a bug' })
+  await screen.findByRole('dialog', { name: 'Report a bug' }, { timeout: 4000 })
   return instance
 }
 

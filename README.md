@@ -168,3 +168,9 @@ Issues and pull requests are welcome. See [CONTRIBUTING.md](./CONTRIBUTING.md) f
 ## License
 
 MIT
+
+### Compare two runs
+
+Save a working run and a failing run with **Save and start next**. Open **Compare reports**, choose both and download the differences as JSON. The same comparison is available as `compareReports(working, failing)` from `@bugcrumbs/core`.
+
+The comparison groups requests by method and origin/path, preserving repeated statuses in order. It also compares environment details, clicks, marks, errors and state transitions. It omits query strings from request URLs, inputs, bodies, headers and screenshots. Labels, paths and error messages can still contain personal data. Review before sharing. Matching summaries cannot prove two sessions were identical.

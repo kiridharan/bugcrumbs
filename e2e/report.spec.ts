@@ -219,3 +219,26 @@ test('a 200 save leaves checkout unchanged until invalidation, without counting 
   await expect(history).toContainText('query ["lab-checkout"]: refetch')
   await expect(history).toContainText('query ["lab-checkout"]: success · writes 2')
 })
+
+test('compare two saved runs and download only the differences', async ({ page }) => {
+  await page.goto('/lab')
+  await ready(page)
+  for (const title of ['Baseline', 'Broken']) {
+    if (title === 'Broken') {
+      await page.getByRole('button', { name: 'Fail a query' }).click()
+      await expect(page.getByText('Inventory: error')).toBeVisible()
+    }
+    await openPanel(page)
+    await page.getByLabel(/^Title/).fill(title)
+    await page.getByRole('button', { name: 'Save and start next' }).click()
+    await expect(page.getByRole('dialog').getByRole('status')).toContainText('Saved “' + title)
+    if (title === 'Baseline') await page.keyboard.press('Escape')
+  }
+  await page.getByText('Compare reports', { exact: true }).click()
+  await page.getByLabel('Working report').selectOption({ index: 1 })
+  await page.getByLabel('Failing report').selectOption({ index: 2 })
+  await expect(page.getByRole('table', { name: 'Report differences' })).toContainText('503')
+  const [file] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Download differences' }).click()])
+  const diff = JSON.parse(await readFile((await file.path())!, 'utf8'))
+  expect(diff.differences).toContainEqual(expect.objectContaining({ field: expect.stringContaining('/api/inventory'), observed: '503' }))
+})
